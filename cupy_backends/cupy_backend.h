@@ -5,6 +5,10 @@
 
 #include "hip/cupy_hip.h"
 
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_musa_driver.h"
+
 #elif !defined(CUPY_NO_CUDA)
 
 #include "cuda/cupy_cuda.h"

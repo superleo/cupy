@@ -5,6 +5,10 @@
 
 #include "hip/cupy_cuComplex.h"
 
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_muComplex.h"
+
 #elif !defined(CUPY_NO_CUDA)
 
 #include <cuComplex.h>

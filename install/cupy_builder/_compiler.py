@@ -169,6 +169,8 @@ class DeviceCompilerUnix(DeviceCompilerBase):
     def compile(self, obj: str, src: str, ext: Extension) -> None:
         if self._context.use_hip:
             self._compile_unix_hipcc(obj, src, ext)
+        elif self._context.use_musa:
+            self._compile_unix_mcc(obj, src, ext)
         else:
             self._compile_unix_nvcc(obj, src, ext)
 
@@ -193,6 +195,19 @@ class DeviceCompilerUnix(DeviceCompilerBase):
         self.spawn(compiler_so + base_opts + cc_args + [src, '-o', obj] +
                    postargs)
 
+    def _compile_unix_mcc(self, obj: str, src: str, ext: Extension) -> None:
+        cc_args = self._get_preprocess_options(ext) + ['-c']
+
+        musa_path = build.get_mcc_path()
+        base_opts = build.get_compiler_base_options(musa_path)
+        compiler_so = musa_path
+
+        postargs = ['-O2', '-fPIC', '--include', 'musa_runtime_api.h']
+        postargs += ['--std=c++17']
+        print('MCC options:', postargs)
+        self.spawn(compiler_so + base_opts + cc_args + [src, '-o', obj] +
+                   postargs)
+
     def _compile_unix_hipcc(self, obj: str, src: str, ext: Extension) -> None:
         cc_args = self._get_preprocess_options(ext) + ['-c']
 
@@ -213,8 +228,8 @@ class DeviceCompilerUnix(DeviceCompilerBase):
 class DeviceCompilerWin32(DeviceCompilerBase):
 
     def compile(self, obj: str, src: str, ext: Extension) -> None:
-        if self._context.use_hip:
-            raise RuntimeError('ROCm is not supported on Windows')
+        if self._context.use_hip or self._context.use_musa:
+            raise RuntimeError('ROCm/MUSA device builds are not supported on Windows')
 
         compiler_so = build.get_nvcc_path()
         cc_args = self._get_preprocess_options(ext) + ['-c']

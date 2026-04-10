@@ -6,6 +6,11 @@
 #include "hip/cupy_roctx.h"
 #include "stub/cupy_nvtx.h"
 
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_muxtx.h"
+#include "stub/cupy_nvtx.h"
+
 #elif !defined(CUPY_NO_CUDA)
 
 #define NVTX_EXPORT_API

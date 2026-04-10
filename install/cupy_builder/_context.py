@@ -9,6 +9,7 @@ import sys
 from typing import TYPE_CHECKING
 
 import cupy_builder
+from cupy_builder.domain.gpu_backend import validate_gpu_backend_env
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -34,6 +35,7 @@ class Context:
 
     use_cuda_python: bool
     use_hip: bool
+    use_musa: bool
     use_stub: bool
     include_dirs: list[str]
     library_dirs: list[str]
@@ -62,6 +64,7 @@ class Context:
 
         self.use_cuda_python = _get_env_bool('CUPY_USE_CUDA_PYTHON', _env)
         self.use_hip = _get_env_bool('CUPY_INSTALL_USE_HIP', _env)
+        self.use_musa = _get_env_bool('CUPY_INSTALL_USE_MUSA', _env)
 
         # Build CuPy with stub header file
         self.use_stub = _get_env_bool("CUPY_INSTALL_USE_STUB", _env)
@@ -84,6 +87,12 @@ class Context:
 
         if os.environ.get('READTHEDOCS', None) == 'True':
             self.use_stub = True
+
+        validate_gpu_backend_env(
+            use_stub=self.use_stub,
+            use_hip=self.use_hip,
+            use_musa=self.use_musa,
+        )
 
         self.features = cupy_builder.get_features(self)
 

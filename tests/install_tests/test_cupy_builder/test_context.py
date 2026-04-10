@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 
+import pytest
+
 from cupy_builder._context import (
     _get_env_bool, _get_env_path, Context)
 
@@ -40,6 +42,7 @@ class TestContext:
         assert ctx.setup_command == ''
         assert not ctx.use_cuda_python
         assert not ctx.use_hip
+        assert not ctx.use_musa
         assert not ctx.use_stub
         assert ctx.include_dirs == []
         assert ctx.library_dirs == []
@@ -79,3 +82,14 @@ class TestContext:
         assert ctx.profile
         assert ctx.annotate
         assert ctx.linetrace
+
+    def test_musa_env(self) -> None:
+        ctx = Context('.', _env={'CUPY_INSTALL_USE_MUSA': '1'}, _argv=[])
+        assert ctx.use_musa
+
+    def test_conflicting_backends(self) -> None:
+        with pytest.raises(ValueError):
+            Context('.', _env={
+                'CUPY_INSTALL_USE_HIP': '1',
+                'CUPY_INSTALL_USE_MUSA': '1',
+            }, _argv=[])

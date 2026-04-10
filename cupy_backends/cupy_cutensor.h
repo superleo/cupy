@@ -1,10 +1,9 @@
 #ifndef INCLUDE_GUARD_CUPY_CUTENSOR_H
 #define INCLUDE_GUARD_CUPY_CUTENSOR_H
 
-#ifdef CUPY_USE_HIP
+#if defined(CUPY_USE_HIP) || defined(CUPY_USE_MUSA)
 
-// Since ROCm/HIP does not have cuTENSOR, we simply include the stubs here
-// to avoid code dup.
+// ROCm/HIP and MUSA toolchains do not ship cuTENSOR; reuse the CUDA stubs.
 #include "stub/cupy_cutensor.h"
 
 #elif !defined(CUPY_NO_CUDA)

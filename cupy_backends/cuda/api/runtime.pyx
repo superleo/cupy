@@ -82,6 +82,7 @@ ELSE:
 
 cdef extern from '../../cupy_backend_runtime.h' nogil:
     bint hip_environment
+    bint musa_environment
 
 
 ###############################################################################
@@ -119,6 +120,8 @@ _export_enum()
 
 _is_hip_environment = hip_environment  # for runtime being cimport'd
 is_hip = hip_environment  # for runtime being import'd
+_is_musa_environment = musa_environment
+is_musa = musa_environment
 
 
 ###############################################################################

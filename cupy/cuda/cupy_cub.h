@@ -18,11 +18,14 @@
 #ifndef CUPY_NO_CUDA
 
 // for cudaStream_t
-#ifndef CUPY_USE_HIP
+#if !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
 #include <cuda_runtime.h>
-#else
+#elif defined(CUPY_USE_HIP)
 #include <hip/hip_runtime.h>
 #define cudaStream_t hipStream_t
+#else
+#include <musa_runtime_api.h>
+#define cudaStream_t musaStream_t
 #endif
 
 void cub_device_reduce(void*, size_t&, void*, void*, int, cudaStream_t, int, int);

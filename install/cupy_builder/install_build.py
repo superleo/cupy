@@ -26,9 +26,11 @@ PLATFORM_LINUX = sys.platform.startswith('linux')
 PLATFORM_WIN32 = sys.platform.startswith('win32')
 
 minimum_hip_version = 305  # for ROCm 3.5.0+
+minimum_musa_version = 1  # presence check; raise when CI encodes real floor
 
 _cuda_path = 'NOT_INITIALIZED'
 _rocm_path = 'NOT_INITIALIZED'
+_musa_path = 'NOT_INITIALIZED'
 _compiler_base_options = None
 
 
@@ -109,6 +111,42 @@ def get_nvcc_path() -> list[str]:
         return None
 
 
+def get_musa_path():
+    global _musa_path
+
+    if _musa_path != 'NOT_INITIALIZED':
+        return _musa_path
+
+    musa_home = os.environ.get('MUSA_HOME', '')
+    if musa_home:
+        _musa_path = musa_home
+    elif os.path.exists('/usr/local/musa'):
+        _musa_path = '/usr/local/musa'
+    else:
+        _musa_path = None
+    return _musa_path
+
+
+def get_mcc_path() -> list[str] | None:
+    mcc = os.environ.get('MCC', None)
+    if mcc:
+        return shlex.split(mcc)
+
+    musa_path = get_musa_path()
+    if musa_path is None:
+        return None
+
+    if PLATFORM_WIN32:
+        mcc_bin = 'bin/mcc.exe'
+    else:
+        mcc_bin = 'bin/mcc'
+
+    mcc_path = os.path.join(musa_path, mcc_bin)
+    if os.path.exists(mcc_path):
+        return [mcc_path]
+    return None
+
+
 def get_hipcc_path() -> list[str]:
     hipcc = os.environ.get('HIPCC', None)
     if hipcc:
@@ -130,12 +168,18 @@ def get_hipcc_path() -> list[str]:
         return None
 
 
-def get_compiler_setting(ctx: Context, use_hip):
+def get_compiler_setting(ctx: Context):
+    use_hip = ctx.use_hip and not ctx.use_stub
+    use_musa = ctx.use_musa and not ctx.use_stub
+
     cuda_path = None
     rocm_path = None
+    musa_path = None
 
     if use_hip:
         rocm_path = get_rocm_path()
+    elif use_musa:
+        musa_path = get_musa_path()
     else:
         cuda_path = get_cuda_path()
 
@@ -166,9 +210,20 @@ def get_compiler_setting(ctx: Context, use_hip):
         include_dirs.append(os.path.join(rocm_path, 'include', 'rccl'))
         library_dirs.append(os.path.join(rocm_path, 'lib'))
 
+    if musa_path:
+        include_dirs.append(os.path.join(musa_path, 'include'))
+        include_dirs.append(os.path.join(musa_path, 'include', 'murand'))
+        library_dirs.append(os.path.join(musa_path, 'lib'))
+
     if use_hip:
         # ROCm 5.3 and above requires c++14
         extra_compile_args.append('-std=c++14')
+    elif use_musa:
+        if PLATFORM_LINUX:
+            extra_compile_args.append('-std=c++17')
+        else:
+            assert PLATFORM_WIN32
+            extra_compile_args.append('/std:c++17')
     else:
         # CCCL 3.x (for CUDA) requires c++17
         if PLATFORM_LINUX:
@@ -201,6 +256,14 @@ def get_compiler_setting(ctx: Context, use_hip):
         _cub_path = os.path.join(rocm_path, 'include', 'hipcub')
         if not os.path.exists(_cub_path):
             raise Exception('Please install hipCUB and retry')
+        _thrust_path = None
+        _libcudacxx_path = None
+    elif musa_path:
+        musa_cub = os.path.join(musa_path, 'include', 'musacub')
+        if os.path.exists(musa_cub):
+            _cub_path = musa_cub
+        else:
+            _cub_path = os.path.join(cupy_header, 'cupy/_cccl/cub')
         _thrust_path = None
         _libcudacxx_path = None
     else:
@@ -295,6 +358,7 @@ def _get_compiler_base_options(compiler_path):
 
 
 _hip_version = None
+_musa_version = None
 _thrust_version = None
 _nccl_version = None
 _cutensor_version = None
@@ -343,6 +407,45 @@ def get_hip_version(formatted: bool = False) -> int:
     if formatted:
         return str(_hip_version)
     return _hip_version
+
+
+def check_musa_version(compiler, settings):
+    global _musa_version
+    try:
+        out = build_and_run(compiler, '''
+        #include <musa_version.h>
+        #include <stdio.h>
+        int main() {
+          printf("%d", MUSA_VERSION);
+          return 0;
+        }
+        ''', include_dirs=settings['include_dirs'],
+                            extra_compile_args=settings['extra_compile_args'])
+
+    except Exception as e:
+        utils.print_warning('Cannot check MUSA version', str(e))
+        return False
+
+    _musa_version = int(out)
+
+    if _musa_version < minimum_musa_version:
+        utils.print_warning(
+            'MUSA toolkit version is too old: %d' % _musa_version,
+            'Please upgrade Moore Threads MUSA SDK')
+        return False
+
+    return True
+
+
+def get_musa_version(formatted: bool = False) -> int:
+    """Return MUSA version cached in check_musa_version()."""
+    global _musa_version
+    if _musa_version is None:
+        msg = 'check_musa_version() must be called first.'
+        raise RuntimeError(msg)
+    if formatted:
+        return str(_musa_version)
+    return _musa_version
 
 
 def check_compute_capabilities(compiler, settings):

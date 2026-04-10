@@ -378,6 +378,95 @@ def get_features(ctx: Context) -> dict[str, Feature]:
             'amdhip64',  # was hiprtc and hip_hcc before ROCm 3.8.0
         ],
     }
+    MUSA_cuda_stack = {
+        'name': 'cuda',
+        'required': True,
+        'file': _cuda_files + [
+            'cupy_backends.cuda.libs.nvtx',
+            'cupy_backends.cuda.libs.cusolver',
+            'cupyx.cusolver',
+        ],
+        'include': [
+            'musa_runtime_api.h',
+            'musa.h',
+            'mublas_v2.h',
+            'murand/murand.h',
+            'musparse.h',
+            'mufft.h',
+            'mccl.h',
+            'musolver_dn.h',
+        ],
+        'libraries': [
+            'musa',
+            'mublas',
+            'mufft',
+            'musparse',
+            'murand',
+            'mccl',
+            'musolver',
+        ],
+        'check_method': build.check_musa_version,
+        'version_method': build.get_musa_version,
+    }
+    MUSA_cub = {
+        'name': 'cub',
+        'required': True,
+        'file': [
+            ('cupy.cuda.cub', ['cupy/cuda/cupy_cub.cu']),
+        ],
+        'include': [
+            'musa_runtime_api.h',
+        ],
+        'libraries': [
+            'musa',
+        ],
+        'check_method': build.check_musa_version,
+        'version_method': build.get_musa_version,
+    }
+    MUSA_random = {
+        'name': 'random',
+        'required': True,
+        'file': [
+            'cupy.random._bit_generator',
+            ('cupy.random._generator_api',
+             ['cupy/random/cupy_distributions.cu']),
+        ],
+        'include': [
+            'murand/murand.h',
+        ],
+        'libraries': [
+            'musa',
+            'murand',
+        ],
+        'check_method': build.check_musa_version,
+        'version_method': build.get_musa_version,
+    }
+    MUSA_nccl = {
+        'name': 'nccl',
+        'file': [
+            'cupy_backends.cuda.libs.nccl',
+        ],
+        'include': [
+            'mccl.h',
+        ],
+        'libraries': [
+            'mccl',
+        ],
+        'check_method': build.check_musa_version,
+        'version_method': build.get_musa_version,
+    }
+    MUSA_thrust = {
+        'name': 'thrust',
+        'required': True,
+        'file': [
+            ('cupy.cuda.thrust', ['cupy/cuda/cupy_thrust.cu']),
+        ],
+        'include': [
+        ],
+        'libraries': [
+            'musa',
+        ],
+    }
     CUDA_thrust = {
         'name': 'thrust',
         'required': True,
@@ -411,6 +500,15 @@ def get_features(ctx: Context) -> dict[str, Feature]:
             _from_dict(HIP_nccl, ctx),
             _from_dict(HIP_random, ctx),
             _from_dict(HIP_thrust, ctx),
+            _from_dict(COMMON_dlpack, ctx),
+        ]
+    elif ctx.use_musa:
+        features = [
+            _from_dict(MUSA_cuda_stack, ctx),
+            _from_dict(MUSA_cub, ctx),
+            _from_dict(MUSA_nccl, ctx),
+            _from_dict(MUSA_random, ctx),
+            _from_dict(MUSA_thrust, ctx),
             _from_dict(COMMON_dlpack, ctx),
         ]
     else:

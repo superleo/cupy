@@ -4,7 +4,8 @@
 #define _str_(s) #s
 #define _xstr_(s) _str_(s)
 
-#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) \
+    && !defined(CUPY_USE_MUSA)
 
 #include <cupy/_jitify/jitify.hpp>
 namespace jitify {

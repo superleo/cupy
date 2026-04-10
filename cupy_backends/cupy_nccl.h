@@ -1,13 +1,18 @@
 #ifndef INCLUDE_GUARD_CUPY_NCCL_H
 #define INCLUDE_GUARD_CUPY_NCCL_H
 
-#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) \
+    && !defined(CUPY_USE_MUSA)
 
 #include "cuda/cupy_nccl.h"
 
 #elif defined(CUPY_USE_HIP)
 
 #include "hip/cupy_rccl.h"
+
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_mccl.h"
 
 #else // #ifndef CUPY_NO_CUDA
 

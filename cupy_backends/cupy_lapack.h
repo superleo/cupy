@@ -3,13 +3,18 @@
 
 #include <type_traits>
 
-#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) \
+    && !defined(CUPY_USE_MUSA)
 
 #include "cuda/cupy_cusolver.h"
 
 #elif defined(CUPY_USE_HIP) // #if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
 
 #include "hip/cupy_rocsolver.h"
+
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_musolver.h"
 
 #else // #if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
 
@@ -18,7 +23,7 @@
 #endif // #if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
 
 
-#if !defined(CUPY_USE_HIP)
+#if !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
 /*
  * loop-based batched gesvd (only used on CUDA)
  */
@@ -179,7 +184,7 @@ int geqrf_loop(
 
     return status;
 }
-#endif // #if !defined(CUPY_USE_HIP)
+#endif // #if !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
 
 
 /*

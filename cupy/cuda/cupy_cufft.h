@@ -7,7 +7,7 @@
  * callbacks.
  */
 
-#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
 #include <cufft.h>
 #include <cufftXt.h>
 
@@ -277,9 +277,275 @@ cufftResult_t cufftXtExecDescriptorZ2Z(...) {
 
 }  // extern "C"
 
-#endif  // #if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#elif defined(CUPY_USE_MUSA)
+#include <mufft.h>
 
-#if defined(CUPY_NO_CUDA) || defined(CUPY_USE_HIP)
+extern "C" {
+
+typedef mufftComplex cufftComplex;
+typedef mufftDoubleComplex cufftDoubleComplex;
+typedef mufftReal cufftReal;
+typedef mufftDoubleReal cufftDoubleReal;
+
+typedef mufftResult_t cufftResult_t;
+typedef mufftHandle cufftHandle;
+typedef mufftType_t cufftType_t;
+typedef musaStream_t cudaStream_t;
+
+// cuFFT Helper Function
+cufftResult_t cufftCreate(cufftHandle* plan) {
+    return mufftCreate(plan);
+}
+
+cufftResult_t cufftDestroy(cufftHandle plan) {
+    return mufftDestroy(plan);
+}
+
+cufftResult_t cufftSetAutoAllocation(cufftHandle plan, int autoAllocate) {
+    return mufftSetAutoAllocation(plan, autoAllocate);
+}
+
+cufftResult_t cufftSetWorkArea(cufftHandle plan, void *workArea) {
+    return mufftSetWorkArea(plan, workArea);
+}
+
+// cuFFT Stream Function
+cufftResult_t cufftSetStream(cufftHandle plan, cudaStream_t stream) {
+    return mufftSetStream(plan, stream);
+}
+
+// cuFFT Plan Functions
+cufftResult_t cufftMakePlan1d(cufftHandle plan,
+                              int nx,
+                              cufftType_t type,
+                              int batch,
+                              size_t *workSize) {
+    return mufftMakePlan1d(plan, nx, type, batch, workSize);
+}
+
+cufftResult_t cufftMakePlanMany(cufftHandle plan,
+                                int rank,
+                                int *n,
+                                int *inembed, int istride, int idist,
+                                int *onembed, int ostride, int odist,
+                                cufftType_t type,
+                                int batch,
+                                size_t *workSize) {
+    return mufftMakePlanMany(plan, rank, n,
+                              inembed, istride, idist,
+                              onembed, ostride, odist,
+                              type, batch, workSize);
+}
+
+// cuFFT Exec Function
+cufftResult_t cufftExecC2C(cufftHandle plan,
+                           cufftComplex *idata,
+                           cufftComplex *odata,
+                           int direction) {
+    return mufftExecC2C(plan, idata, odata, direction);
+}
+
+cufftResult_t cufftExecR2C(cufftHandle plan,
+                           cufftReal *idata,
+                           cufftComplex *odata) {
+    return mufftExecR2C(plan, idata, odata);
+}
+
+cufftResult_t cufftExecC2R(cufftHandle plan,
+                           cufftComplex *idata,
+                           cufftReal *odata) {
+    return mufftExecC2R(plan, idata, odata);
+}
+
+cufftResult_t cufftExecZ2Z(cufftHandle plan,
+                           cufftDoubleComplex *idata,
+                           cufftDoubleComplex *odata,
+                           int direction) {
+    return mufftExecZ2Z(plan, idata, odata, direction);
+}
+
+cufftResult_t cufftExecD2Z(cufftHandle plan,
+                           cufftDoubleReal *idata,
+                           cufftDoubleComplex *odata) {
+    return mufftExecD2Z(plan, idata, odata);
+}
+
+cufftResult_t cufftExecZ2D(cufftHandle plan,
+                           cufftDoubleComplex *idata,
+                           cufftDoubleReal *odata) {
+    return mufftExecZ2D(plan, idata, odata);
+}
+
+// cuFFT Version
+cufftResult_t cufftGetVersion(int *version) {
+    return mufftGetVersion(version);
+}
+
+// TODO(leofang): move this header to cupy_backends/ and include hip/cupy_hip_common.h
+typedef enum {} cudaDataType;
+
+// cufftXt functions
+cufftResult_t cufftXtSetGPUs(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtSetWorkArea(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtMemcpy(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtMakePlanMany(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtExec(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtExecDescriptorC2C(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+cufftResult_t cufftXtExecDescriptorZ2Z(...) {
+    return HIPFFT_NOT_IMPLEMENTED;
+}
+
+} // extern "C"
+
+#else  // defined(CUPY_NO_CUDA)
+
+#include "../../cupy_backends/stub/cupy_cuda_common.h"
+#include "../../cupy_backends/stub/cupy_cuComplex.h"
+
+extern "C" {
+
+typedef float cufftReal;
+typedef double cufftDoubleReal;
+typedef cuComplex cufftComplex;
+typedef cuDoubleComplex cufftDoubleComplex;
+
+typedef enum {
+    CUFFT_SUCCESS = 0,
+    CUFFT_INVALID_PLAN = 1,
+    CUFFT_ALLOC_FAILED = 2,
+    CUFFT_INVALID_TYPE = 3,
+    CUFFT_INVALID_VALUE = 4,
+    CUFFT_INTERNAL_ERROR = 5,
+    CUFFT_EXEC_FAILED = 6,
+    CUFFT_SETUP_FAILED = 7,
+    CUFFT_INVALID_SIZE = 8,
+    CUFFT_UNALIGNED_DATA = 9,
+    CUFFT_INCOMPLETE_PARAMETER_LIST = 10,
+    CUFFT_INVALID_DEVICE = 11,
+    CUFFT_PARSE_ERROR = 12,
+    CUFFT_NO_WORKSPACE = 13,
+    CUFFT_NOT_IMPLEMENTED = 14,
+    CUFFT_LICENSE_ERROR = 15,
+    CUFFT_NOT_SUPPORTED = 16,
+} cufftResult_t;
+
+typedef int cufftHandle;
+
+typedef enum {} cufftType_t;
+
+// cuFFT Helper Function
+cufftResult_t cufftCreate(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftDestroy(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftSetAutoAllocation(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftSetWorkArea(...) {
+    return CUFFT_SUCCESS;
+}
+
+// cuFFT Stream Function
+cufftResult_t cufftSetStream(...) {
+    return CUFFT_SUCCESS;
+}
+
+// cuFFT Plan Functions
+cufftResult_t cufftMakePlan1d(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftMakePlanMany(...) {
+    return CUFFT_SUCCESS;
+}
+
+// cuFFT Exec Function
+cufftResult_t cufftExecC2C(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftExecR2C(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftExecC2R(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftExecZ2Z(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftExecD2Z(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftExecZ2D(...) {
+    return CUFFT_SUCCESS;
+}
+
+// cuFFT Version
+cufftResult_t cufftGetVersion(...) {
+    return CUFFT_SUCCESS;
+}
+
+// cufftXt functions
+cufftResult_t cufftXtSetGPUs(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtSetWorkArea(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtMemcpy(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtMakePlanMany(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtExec(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtExecDescriptorC2C(...) {
+    return CUFFT_SUCCESS;
+}
+
+cufftResult_t cufftXtExecDescriptorZ2Z(...) {
+    return CUFFT_SUCCESS;
+}
+
+}  // extern "C"
+
+#endif  // #if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
+
+#if defined(CUPY_NO_CUDA) || defined(CUPY_USE_HIP) || defined(CUPY_USE_MUSA)
 // common stubs for both no-cuda and hip environments
 
 extern "C" {
@@ -331,6 +597,6 @@ typedef enum cufftXtCallbackType_t {
 
 } // extern "C"
 
-#endif // #if defined(CUPY_NO_CUDA) || defined(CUPY_USE_HIP)
+#endif // #if defined(CUPY_NO_CUDA) || defined(CUPY_USE_HIP) || defined(CUPY_USE_MUSA)
 
 #endif  // INCLUDE_GUARD_CUPY_CUFFT_H

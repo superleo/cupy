@@ -158,6 +158,7 @@ cdef int deviceAttributeComputeCapabilityMinor
 ###############################################################################
 
 cdef bint _is_hip_environment
+cdef bint _is_musa_environment
 
 
 ###############################################################################

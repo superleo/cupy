@@ -9,6 +9,8 @@
 #include <cuda_fp16.h>
 #elif (defined(__HIPCC__) || defined(CUPY_USE_HIP))
 #include <hip/hip_fp16.h>
+#elif defined(__MUSACC__) || defined(CUPY_USE_MUSA)
+#include <musa_fp16.h>
 #endif
 
 
@@ -47,7 +49,9 @@ void dtype_dispatcher(int dtype_id, functor_t f, Ts&&... args)
     case CUPY_TYPE_UINT32:     return f.template operator()<unsigned int>(std::forward<Ts>(args)...);
     case CUPY_TYPE_UINT64:     return f.template operator()<uint64_t>(std::forward<Ts>(args)...);
 #if ((__CUDACC_VER_MAJOR__ > 9 || (__CUDACC_VER_MAJOR__ == 9 && __CUDACC_VER_MINOR__ == 2)) \
-     && (__CUDA_ARCH__ >= 530 || !defined(__CUDA_ARCH__))) || (defined(__HIPCC__) || defined(CUPY_USE_HIP))
+     && (__CUDA_ARCH__ >= 530 || !defined(__CUDA_ARCH__))) \
+    || (defined(__HIPCC__) || defined(CUPY_USE_HIP) \
+        || defined(__MUSACC__) || defined(CUPY_USE_MUSA))
     case CUPY_TYPE_FLOAT16:    return f.template operator()<__half>(std::forward<Ts>(args)...);
 #endif
     case CUPY_TYPE_FLOAT32:    return f.template operator()<float>(std::forward<Ts>(args)...);

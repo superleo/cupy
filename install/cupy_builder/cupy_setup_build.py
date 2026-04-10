@@ -114,13 +114,15 @@ def preconfigure_modules(ctx: Context, MODULES, compiler, settings):
             nvcc_path if nvcc_path else '(not found)'),
         '  hipcc command      : {}'.format(
             hipcc_path if hipcc_path else '(not found)'),
+        '  mcc command        : {}'.format(
+            build.get_mcc_path() if build.get_mcc_path() else '(not found)'),
         '',
         'Environment Variables:',
     ]
 
     for key in ['CFLAGS', 'LDFLAGS', 'LIBRARY_PATH',
                 'CUDA_PATH', 'NVCC', 'HIPCC',
-                'ROCM_HOME']:
+                'ROCM_HOME', 'MUSA_HOME', 'MCC']:
         summary += ['  {:<16}: {}'.format(key, os.environ.get(key, '(none)'))]
 
     summary += [
@@ -167,7 +169,6 @@ def preconfigure_modules(ctx: Context, MODULES, compiler, settings):
                     settings['library_dirs'].insert(0, lib_path)
                 # n.b., this modifieds MODULES['cuda']['libraries'] inplace
                 canonicalize_hip_libraries(hip_version, module['libraries'])
-
         print('')
         print('-------- Configuring Module: {} --------'.format(
             module['name']))
@@ -193,9 +194,15 @@ def preconfigure_modules(ctx: Context, MODULES, compiler, settings):
             installed = True
             errmsg = ['The library is installed but not supported.']
         elif (module['name'] in ('thrust', 'cub', 'random')
-                and (nvcc_path is None and hipcc_path is None)):
+                and (nvcc_path is None and hipcc_path is None
+                     and build.get_mcc_path() is None)):
             installed = True
-            cmd = 'nvcc' if not ctx.use_hip else 'hipcc'
+            if ctx.use_hip:
+                cmd = 'hipcc'
+            elif ctx.use_musa:
+                cmd = 'mcc'
+            else:
+                cmd = 'nvcc'
             errmsg = ['{} command could not be found in PATH.'.format(cmd),
                       'Check your PATH environment variable.']
         else:
@@ -221,7 +228,7 @@ def preconfigure_modules(ctx: Context, MODULES, compiler, settings):
                 break
 
     # Get a list of the CC of the devices connected to this node
-    if not ctx.use_hip:
+    if not ctx.use_hip and not ctx.use_musa:
         build.check_compute_capabilities(compiler, settings)
 
     if len(ret) != len(MODULES):
@@ -319,7 +326,8 @@ def make_extensions(ctx: Context, compiler, use_cython):
 
     no_cuda = ctx.use_stub
     use_hip = not no_cuda and ctx.use_hip
-    settings = build.get_compiler_setting(ctx, use_hip)
+    use_musa = not no_cuda and ctx.use_musa
+    settings = build.get_compiler_setting(ctx)
 
     include_dirs = settings['include_dirs']
     include_dirs.append(np.get_include())
@@ -362,6 +370,8 @@ def make_extensions(ctx: Context, compiler, use_cython):
         # Fix for ROCm 6.3.0, See https://github.com/ROCm/rocThrust/issues/502
         settings['define_macros'].append(
             ('THRUST_DEVICE_SYSTEM', 'THRUST_DEVICE_SYSTEM_HIP'))
+    if use_musa:
+        settings['define_macros'].append(('CUPY_USE_MUSA', '1'))
     settings['define_macros'].append(('CUPY_CACHE_KEY', ctx.cupy_cache_key))
 
     try:
@@ -433,7 +443,7 @@ def make_extensions(ctx: Context, compiler, use_cython):
 
         if module['name'] == 'cusolver':
             # openmp is required for cusolver
-            if use_hip:
+            if use_hip or use_musa:
                 pass
             elif compiler.compiler_type == 'unix':
                 compile_args.append('-fopenmp')

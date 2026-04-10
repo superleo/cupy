@@ -8,6 +8,7 @@
 extern "C" {
 
 bool hip_environment = false;
+bool musa_environment = false;
 
 // Error handling
 const char* cudaGetErrorName(...) {

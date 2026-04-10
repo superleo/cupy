@@ -54,7 +54,21 @@ typedef struct {} hiprandStatePhilox4_32_10_t;
 
 #endif
 
-#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP)
+#ifdef CUPY_USE_MUSA
+#include <murand_kernel.h>
+#define cudaStream_t musaStream_t
+#define curandState murandState_t
+#define curandStateMRG32k3a murandStateMRG32k3a_t
+#define curandStatePhilox4_32_10_t murandStatePhilox4_32_10_t
+#define curand_init murand_init
+#define curand murand
+#define curand_uniform murand_uniform
+#define curand_normal_double murand_normal_double
+#define curand_normal murand_normal
+#endif
+
+#if !defined(CUPY_NO_CUDA) && !defined(CUPY_USE_HIP) \
+    && !defined(CUPY_USE_MUSA)
 #include <curand_kernel.h>
 #endif
 

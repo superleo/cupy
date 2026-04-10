@@ -7,6 +7,7 @@
 extern "C" {
 
 bool hip_environment = false;
+bool musa_environment = false;
 
 #if CUDA_VERSION < 10010
 const int cudaErrorContextIsDestroyed = 709;

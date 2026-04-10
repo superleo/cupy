@@ -5,6 +5,10 @@
 
 #include "hip/cupy_hiprand.h"
 
+#elif defined(CUPY_USE_MUSA)
+
+#include "musa/cupy_murand.h"
+
 #elif !defined(CUPY_NO_CUDA)
 
 #include <curand.h>

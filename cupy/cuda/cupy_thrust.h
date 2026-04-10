@@ -5,11 +5,12 @@
 #include <vector>
 #include <cstdint>
 
-#ifndef CUPY_USE_HIP
+#if !defined(CUPY_USE_HIP) && !defined(CUPY_USE_MUSA)
 #include <thrust/version.h>  // for THRUST_VERSION
 #else
 // WAR #9098:
 // rocThrust 3.3.0 (ROCm 6.4.0) cannot be compiled by host compiler
+// MUSA: host-side Thrust probing is deferred to the device toolchain.
 #define THRUST_VERSION 0
 #endif
 
